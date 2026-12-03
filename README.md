@@ -1,3 +1,9 @@
+# Laravel Rust starter on Cloudflare Workers
+
+This example starts from the official Laravel Rust starter at [`53c0ea1`](https://github.com/laravel/rust/commit/53c0ea15446e62fa719844c8b0a7426e72fc8baa). See [the changes from the official starter](https://github.com/bosunski/laravel-rust-workers-starter/compare/starter-base...main) and [run the Worker locally](workers/README.md).
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 ## About Laravel

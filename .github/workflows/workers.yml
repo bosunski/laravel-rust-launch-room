@@ -1,0 +1,38 @@
+name: Workers smoke
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    smoke:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+            - uses: dtolnay/rust-toolchain@1.99.0
+              with:
+                  targets: wasm32-unknown-unknown
+                  components: clippy
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: workers -> target
+            - name: Build frontend and Inertia renderer
+              run: npm ci && npm run build:workers
+            - name: Build Worker
+              working-directory: workers
+              run: |
+                  cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
+                  cargo install worker-build --version '=0.9.0' --locked
+                  worker-build --release -- --locked
+            - name: Verify the starter in workerd
+              run: bash workers/smoke-local.sh
