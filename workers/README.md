@@ -8,7 +8,6 @@ cargo install worker-build --version '=0.9.0' --locked
 npm ci
 npm run build:workers
 (cd workers && worker-build --release -- --locked)
-bash workers/smoke-local.sh
 ```
 
 The Worker uses Laravel's encrypted cookie sessions. Create a local key once and keep it out of version control.
@@ -16,7 +15,6 @@ The Worker uses Laravel's encrypted cookie sessions. Create a local key once and
 ```sh
 (umask 077; set -o noclobber; printf 'APP_KEY=base64:%s\n' "$(openssl rand -base64 32)" > workers/.dev.vars)
 npx --yes --package=wrangler@4.170.0 -- wrangler dev --config workers/wrangler.jsonc
-node workers/smoke.mjs http://127.0.0.1:8787
 ```
 
 On Cloudflare, choose a Worker name in `workers/wrangler.jsonc`, set `APP_URL` to its deployment

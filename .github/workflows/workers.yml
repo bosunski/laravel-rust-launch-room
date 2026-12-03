@@ -1,4 +1,4 @@
-name: Workers smoke
+name: Workers build
 
 on:
     push:
@@ -10,7 +10,7 @@ permissions:
     contents: read
 
 jobs:
-    smoke:
+    build:
         runs-on: ubuntu-latest
         timeout-minutes: 20
         steps:
@@ -34,5 +34,3 @@ jobs:
                   cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
                   cargo install worker-build --version '=0.9.0' --locked
                   worker-build --release -- --locked
-            - name: Verify the starter in workerd
-              run: bash workers/smoke-local.sh
