@@ -1,0 +1,28 @@
+[package]
+name = "laravel-starter-worker"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[lib]
+name = "app"
+path = "../src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+laravel-rust = { git = "https://github.com/bosunski/rust-framework.git", rev = "9f412f21882f149e0b43dc48d129808539736ece", default-features = false, features = [
+    "inertia",
+    "minijinja",
+] }
+laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "796b5ca9bc5eb7499b886e4be627d23d5079b042", features = [
+    "inertia-ssr",
+] }
+minijinja = "2"
+serde_json = "1"
+wasm-bindgen = "0.2"
+worker = { version = "=0.9.0", features = ["http"] }
+
+[build-dependencies]
+laravel-vite-rust = "=0.1.1"
+serde_json = "1"

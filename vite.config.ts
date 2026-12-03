@@ -5,7 +5,15 @@ import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+    ...(mode === 'workers-ssr' && {
+        ssr: { noExternal: true, resolve: { conditions: ['workerd', 'worker', 'module', 'browser', 'production'] } },
+        build: {
+            outDir: 'workers/.ssr',
+            ssrManifest: false,
+            rollupOptions: { output: { entryFileNames: 'render.mjs', codeSplitting: false } },
+        },
+    }),
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
@@ -23,7 +31,26 @@ export default defineConfig({
             // The Rust server uses HTTP by default.
             detectTls: false,
         }),
-        inertia(),
+        inertia(
+            mode === 'workers-ssr'
+                ? {
+                      frameworks: {
+                          package: '@inertiajs/react',
+                          extensions: ['.tsx', '.jsx'],
+                          extractDefault: true,
+                          // The Rust Worker calls the renderer directly through Wasm bindings.
+                          ssr: (configure) => `
+                    import { renderToString } from 'react-dom/server';
+                    const renderer = ${configure};
+                    export async function renderPage(page) {
+                        const render = await renderer;
+                        return render(page, renderToString);
+                    }
+                `,
+                      },
+                  }
+                : undefined,
+        ),
         react(),
         tailwindcss(),
         wgslVitePlugin(),
@@ -33,4 +60,4 @@ export default defineConfig({
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.
         watch: { ignored: ['**/storage/**', '**/target/**'] },
     },
-});
+}));
