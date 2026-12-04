@@ -4,9 +4,9 @@ use laravel::config::Env as LaravelEnv;
 use minijinja::{Error, ErrorKind, Value};
 use worker::{Context, Env, HttpRequest, Response, event};
 
+pub(crate) mod bindings;
 pub(crate) mod incident_timeline;
 pub(crate) mod incident_workflow;
-pub(crate) mod lab;
 pub(crate) mod ssr;
 
 #[event(fetch)]
@@ -14,7 +14,6 @@ async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Res
     if let Some(step) = incident_workflow::step_binding(&env)? {
         return incident_workflow::run(request, &env, step).await;
     }
-    lab::ensure_schema(&env).await?;
     let incoming = worker::Request::try_from(request)?;
     let origin = incoming.url()?.origin().ascii_serialization();
     if let Some(id) = incoming
@@ -23,6 +22,7 @@ async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Res
         .and_then(|path| path.split('/').next())
         .and_then(|id| id.parse::<uuid::Uuid>().ok())
     {
+        bindings::ensure_schema(&env, &origin).await?;
         return env
             .durable_object(incident_timeline::BINDING)?
             .get_by_name(&id.to_string())?
@@ -30,7 +30,8 @@ async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Res
             .await;
     }
 
-    worker_response(laravel_workers::fetch(configure(&env, &origin)?, incoming.try_into()?, env).await?)
+    let app = bindings::boot(&env, &origin).await?;
+    worker_response(laravel_workers::dispatch(app, incoming.try_into()?, env).await?)
 }
 
 fn worker_response(mut response: laravel::axum::response::Response) -> worker::Result<Response> {
@@ -47,7 +48,7 @@ fn worker_response(mut response: laravel::axum::response::Response) -> worker::R
 
 pub(super) fn configure(env: &Env, origin: &str) -> worker::Result<laravel::foundation::ApplicationBuilder> {
     let key = env.secret("APP_KEY")?.to_string();
-    lab::services(
+    bindings::services(
         crate::configure()
             .with_views(|views, _| {
                 views
@@ -61,10 +62,7 @@ pub(super) fn configure(env: &Env, origin: &str) -> worker::Result<laravel::foun
                 ("APP_KEY", key.as_str()),
                 ("INERTIA_SSR", "true"),
                 ("CACHE_STORE", "memory"),
-                ("SESSION_DRIVER", "database"),
-                ("SESSION_CONNECTION", lab::DATABASE),
                 ("SESSION_ENCRYPT", "true"),
-                ("QUEUE_CONNECTION", "work"),
             ])),
         env,
     )

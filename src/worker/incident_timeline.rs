@@ -1,4 +1,3 @@
-use laravel::db::migrations;
 use laravel_workers::durable_database::DurableLaravel;
 use wasm_bindgen::prelude::*;
 use worker::{
@@ -21,11 +20,7 @@ pub struct IncidentTimeline {
 impl DurableObject for IncidentTimeline {
     fn new(state: State, env: Env) -> Self {
         Self {
-            laravel: DurableLaravel::new(
-                state,
-                "timeline",
-                migrations!("../database/migrations/incident-timeline"),
-            ),
+            laravel: DurableLaravel::new(state, "timeline", crate::app::migration_catalog()),
             env,
         }
     }

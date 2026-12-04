@@ -10,13 +10,18 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs"] }
+laravel-rust = { git = "https://github.com/bosunski/rust-framework.git", rev = "5ae8d158242c8cb9084e08940c39d7cdacee8d14", features = [
+    "database-postgres",
+    "redis",
+    "sqs",
+] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros"] }
 tracing = "0.1"
+uuid = "1"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]

@@ -12,7 +12,7 @@ use crate::{
     actions::incidents::{WORKSPACE, visible, workspace},
     jobs::incident_followup::StartIncidentFollowup,
     models::{Incident, IncidentEvidence, IncidentUser, Service, TimelineEntry},
-    worker::{incident_timeline::open_timeline, lab::DISK},
+    worker::{bindings::DISK, incident_timeline::open_timeline},
 };
 
 const SERVICES: [(&str, &str); 3] = [("api", "API"), ("checkout", "Checkout"), ("dashboard", "Dashboard")];

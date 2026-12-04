@@ -26,7 +26,17 @@ Wrangler provisions the Worker and its D1, KV, R2, Queue, Workflow, and Durable 
 
 The dev and deploy commands generate separate application keys on first use in `workers/.dev.vars` and `workers/.deploy.vars`. Keep your deployment key for future deploys to preserve sessions.
 
-The D1 and per-incident SQLite migration sets live under `database/migrations/`. Laravel runs each set against its own connection.
+All migrations live in [`database/migrations/`](database/migrations/). Unmarked migrations
+create the primary application schema on D1 or native PostgreSQL. The
+[`timeline` migration](database/migrations/2026_12_04_000001_create_timeline_tables.rs)
+uses `#[laravel::db::migration(connection = "timeline")]`. Each incident's Durable Object
+applies that migration to its own SQLite database. The native PostgreSQL connection also
+runs its tagged Laravel cache and queue table migrations.
+
+[Worker bindings](src/worker/bindings.rs) maps the named Cloudflare resources to Laravel
+drivers through `laravel-workers`. [The incident object](src/worker/incident_timeline.rs)
+uses the adapter for migration and application boot, then serves Laravel routes over HTTP
+and records the initial timeline entry over RPC.
 
 ## Try an incident
 
@@ -40,7 +50,7 @@ Use sample data in the public deployment. The app keeps incident-response notes 
 | Feature | Source |
 | --- | --- |
 | Models, relationships, and typed queries | [Models](src/models/) and [incident handlers](src/http/handlers/incidents.rs) |
-| Laravel migrations | [D1](database/migrations/d1/) and [Durable Object SQLite](database/migrations/incident-timeline/) |
+| Laravel migrations | [Shared catalog](database/migrations/) |
 | Durable Object HTTP and RPC | [Rust object](src/worker/incident_timeline.rs) and [Worker exports](workers/entry.mjs) |
 | Laravel queue and workflow | [Jobs](src/jobs/) and [workflows](src/workflows/) |
 | Inertia pages | [Incident pages](resources/js/pages/Incidents/) |

@@ -1,24 +1,31 @@
 use laravel::Application;
+use laravel::db::{Migrations, migrations};
 use laravel::foundation::ApplicationBuilder;
 use laravel::inertia;
-#[cfg(not(target_arch = "wasm32"))]
 use laravel::model;
 
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
-#[cfg(not(target_arch = "wasm32"))]
-use crate::models::User;
+use crate::models::IncidentUser;
 use crate::routes;
 
+pub(crate) fn migration_catalog() -> Migrations {
+    #[cfg(target_arch = "wasm32")]
+    let catalog = migrations!("../database/migrations");
+    #[cfg(not(target_arch = "wasm32"))]
+    let catalog = migrations!("database/migrations");
+
+    catalog
+}
+
 pub fn configure() -> ApplicationBuilder {
-    let application = Application::configure();
+    let application = Application::configure()
+        .with_migrations(migration_catalog())
+        .with_auth(|auth, _| {
+            auth.session::<model::Users<IncidentUser>>();
+        });
 
     #[cfg(not(target_arch = "wasm32"))]
-    let application = application
-        .with_migrations(laravel::db::migrations!("database/migrations"))
-        .with_schema(laravel::db::schema!("database/schema"))
-        .with_auth(|auth, _| {
-            auth.session::<model::Users<User>>();
-        });
+    let application = application.with_schema(laravel::db::schema!("database/schema"));
 
     let application = application.with_routing(|routing, _| {
         routing.web(routes::web::routes);

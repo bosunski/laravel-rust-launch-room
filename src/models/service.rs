@@ -1,6 +1,6 @@
 use laravel::model::model;
 
-#[model(connection = "lab")]
+#[model]
 pub(crate) struct Service {
     pub id: String,
     pub name: String,

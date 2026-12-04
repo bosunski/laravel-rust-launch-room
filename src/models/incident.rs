@@ -2,7 +2,7 @@ use laravel::model::{BelongsTo, model};
 
 use super::Service;
 
-#[model(connection = "lab")]
+#[model]
 pub(crate) struct Incident {
     pub id: String,
     #[serde(skip)]

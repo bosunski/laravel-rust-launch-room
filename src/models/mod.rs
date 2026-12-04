@@ -1,12 +1,4 @@
-#[cfg(not(target_arch = "wasm32"))]
-mod user;
-
-#[cfg(not(target_arch = "wasm32"))]
-pub use user::{User, UserFactory};
-
-#[cfg(target_arch = "wasm32")]
 mod incident_user;
-#[cfg(target_arch = "wasm32")]
 pub(crate) use incident_user::IncidentUser;
 
 #[cfg(target_arch = "wasm32")]

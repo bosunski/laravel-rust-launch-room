@@ -11,7 +11,7 @@ use laravel::{
 use crate::{
     actions::incidents::{notify, visible},
     models::IncidentEvidence,
-    worker::lab::DISK,
+    worker::bindings::DISK,
 };
 
 #[laravel::input]

@@ -4,7 +4,7 @@ use laravel::{
     model::model,
 };
 
-#[model(table = "incident_users", connection = "lab")]
+#[model(table = "incident_users")]
 #[derive(Authenticatable)]
 pub(crate) struct IncidentUser {
     pub id: uuid::Uuid,

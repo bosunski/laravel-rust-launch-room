@@ -13,7 +13,7 @@ use crate::{
     models::StatusUpdate,
     worker::{
         binding_error,
-        lab::{CACHE, DATABASE},
+        bindings::{CACHE, DATABASE},
     },
 };
 

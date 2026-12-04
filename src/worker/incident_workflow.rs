@@ -16,7 +16,7 @@ use worker::{
 
 use crate::workflows::incident_followup::IncidentFollowup;
 
-use super::{configure, lab::ensure_schema, worker_error};
+use super::{bindings, worker_error};
 
 #[wasm_bindgen(module = "/workflow-bindings.mjs")]
 extern "C" {
@@ -66,7 +66,6 @@ struct Input {
 }
 
 pub(super) async fn run(request: HttpRequest, env: &Env, step: Function) -> worker::Result<Response> {
-    ensure_schema(env).await?;
     let body = to_bytes(Body::new(request.into_body()), 1024)
         .await
         .map_err(worker_error)?;
@@ -76,10 +75,7 @@ pub(super) async fn run(request: HttpRequest, env: &Env, step: Function) -> work
         .map_err(|_| worker_error("Invalid workflow wait callback"))?;
     let timestamp = Timestamp::from_millisecond(input.timestamp).map_err(worker_error)?;
     let run_id = input.id.parse().map_err(worker_error)?;
-    let app = configure(env, "https://workflow.internal")?
-        .try_create()
-        .map_err(worker_error)?;
-    app.boot().await.map_err(worker_error)?;
+    let app = bindings::boot(env, "https://workflow.internal").await?;
     app.scope(async || {
         SendFuture::new(execute(
             IncidentFollowup { id: input.id },

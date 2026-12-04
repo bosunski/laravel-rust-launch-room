@@ -11,11 +11,11 @@ path = "../src/lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]
-laravel-rust = { git = "https://github.com/bosunski/rust-framework.git", rev = "9f412f21882f149e0b43dc48d129808539736ece", default-features = false, features = [
+laravel-rust = { git = "https://github.com/bosunski/rust-framework.git", rev = "5ae8d158242c8cb9084e08940c39d7cdacee8d14", default-features = false, features = [
     "inertia",
     "minijinja",
 ] }
-laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "49e98900764a8fb7dc65bc81545e61354857ec16", features = [
+laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "9094742f67acf7cbcf9a689fae323e96e733663f", features = [
     "inertia-ssr",
     "do-database",
     "d1-database",

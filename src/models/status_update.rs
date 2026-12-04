@@ -1,6 +1,6 @@
 use laravel::model::model;
 
-#[model(connection = "lab")]
+#[model]
 pub(crate) struct StatusUpdate {
     #[serde(skip)]
     pub id: String,
