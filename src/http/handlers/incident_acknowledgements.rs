@@ -1,9 +1,10 @@
 use laravel::{Result, prelude::*, session::Session};
+use laravel_workers::workflow::signal;
 
 use crate::{
     actions::incidents::{notify, visible},
     models::Incident,
-    worker::incident_workflow::acknowledge,
+    workflows::incident_followup::IncidentFollowup,
 };
 
 pub(crate) async fn store(Params(id): Params<String>, session: Session, request: Request) -> Result<Redirect> {
@@ -18,7 +19,14 @@ pub(crate) async fn store(Params(id): Params<String>, session: Session, request:
         .extension::<worker::Env>()
         .ok_or_else(|| laravel::Error::msg("Missing Worker environment"))?;
     if incident.attention == "watching"
-        && let Err(error) = acknowledge(env, &id).await
+        && let Err(error) = signal(
+            env,
+            IncidentFollowup::BINDING,
+            &id,
+            IncidentFollowup::ACKNOWLEDGED_EVENT,
+            true,
+        )
+        .await
     {
         worker::console_error!("Could not signal acknowledgement: {error}");
     }

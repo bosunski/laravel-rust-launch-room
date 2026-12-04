@@ -1,8 +1,9 @@
 use worker::{Context, Env, HttpRequest, Response, event};
 
+use crate::workflows::incident_followup::IncidentFollowup;
+
 pub(crate) mod bindings;
 pub(crate) mod incident_timeline;
-pub(crate) mod incident_workflow;
 
 #[event(fetch)]
 async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Result<Response> {
@@ -13,7 +14,7 @@ async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Res
 pub(super) fn configure(env: &Env, origin: &str) -> worker::Result<laravel::foundation::ApplicationBuilder> {
     let app = application(env, origin)?.with_routing(|routing, _| {
         routing.routes(crate::routes::timeline::mount);
-        routing.routes(incident_workflow::routes);
+        routing.routes(laravel_workers::workflow::register::<IncidentFollowup>);
     });
     Ok(app)
 }

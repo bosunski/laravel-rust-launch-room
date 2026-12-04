@@ -14,6 +14,11 @@ pub(crate) struct IncidentFollowup {
     pub id: String,
 }
 
+impl IncidentFollowup {
+    pub(crate) const BINDING: &str = "INCIDENT_FOLLOWUP";
+    pub(crate) const ACKNOWLEDGED_EVENT: &str = "incident-acknowledged";
+}
+
 #[workflow(name = "incidents.acknowledgement")]
 impl IncidentFollowup {
     async fn handle(self, run: &Run) -> Result<()> {
@@ -33,7 +38,10 @@ impl IncidentFollowup {
             return Ok(());
         }
 
-        let signal = run.wait_for::<bool>("incident-acknowledged").timeout(1.minutes()).await;
+        let signal = run
+            .wait_for::<bool>(Self::ACKNOWLEDGED_EVENT)
+            .timeout(1.minutes())
+            .await;
         if !matches!(signal, Ok(Some(true))) {
             run.step_with("Escalate unacknowledged incident", options, move || {
                 let id = self.id.clone();

@@ -3,9 +3,10 @@ use laravel::{
     container::Inject,
     queue::{Queueable, job},
 };
+use laravel_workers::workflow::ensure_started;
 use worker::Env;
 
-use crate::{models::Incident, worker::incident_workflow::start_incident};
+use crate::{models::Incident, workflows::incident_followup::IncidentFollowup};
 
 #[derive(Queueable)]
 pub struct StartIncidentFollowup {
@@ -22,7 +23,13 @@ impl StartIncidentFollowup {
             .exists()
             .await?
         {
-            start_incident(&env, &self.id).await?;
+            ensure_started(
+                &env,
+                IncidentFollowup::BINDING,
+                &self.id,
+                serde_json::json!({ "id": &self.id }),
+            )
+            .await?;
         }
 
         Ok(())
