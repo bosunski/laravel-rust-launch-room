@@ -1,16 +1,17 @@
 {
-    "name": "laravel-rust-starter-example",
+    "$schema": "../node_modules/wrangler/config-schema.json",
+    "name": "laravel-rust-launch-room",
     "main": "build/worker/shim.mjs",
-    "compatibility_date": "2026-12-02",
+    "compatibility_date": "2026-12-04",
     "workers_dev": true,
     "preview_urls": false,
     "assets": {
         "directory": "../public",
     },
-    "vars": {
-        "APP_URL": "http://127.0.0.1:8787",
-        "INERTIA_SSR": "true",
+    "durable_objects": {
+        "bindings": [{ "name": "ROOMS", "class_name": "LaunchRoom" }],
     },
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LaunchRoom"] }],
     "observability": {
         "enabled": true,
     },

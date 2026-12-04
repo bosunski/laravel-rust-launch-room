@@ -1,40 +1,41 @@
-# Laravel Rust starter on Cloudflare Workers
+# Launch Room
 
-This example starts from the official Laravel Rust starter at [`53c0ea1`](https://github.com/laravel/rust/commit/53c0ea15446e62fa719844c8b0a7426e72fc8baa). See [the changes from the official starter](https://github.com/bosunski/laravel-rust-workers-starter/compare/starter-base...main) and [run the Worker locally](workers/README.md).
+A shareable release checklist built on the official Laravel Rust starter. Create a room, add checks, and mark items complete as your team gets ready to ship. Anyone with the room link can edit it.
 
----
+Laravel handles the routes, input validation, and session cookies. Inertia renders the React UI inside the Worker. Each room uses its own SQLite Durable Object with a Laravel migration and Laravel models. Wrangler creates the Durable Object binding on deploy.
 
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+## Run locally
 
-## About Laravel
+Install Node.js 24 and Rust 1.99 with rustup. Then run these commands from the repo root.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+```sh
+rustup target add wasm32-unknown-unknown --toolchain 1.99.0
+cargo +1.99.0 install worker-build --version '=0.9.0' --locked
+npm ci
+npm run dev:workers
+```
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+Open the URL printed by Wrangler, usually `http://localhost:8787`. Local rooms are stored by Wrangler on your machine, and no Cloudflare login is needed for local development.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Deploy to Cloudflare
 
-## Learning Laravel
+After installing the same tools and running `npm ci`, run
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+```sh
+npm exec -- wrangler login
+npm run deploy:workers
+```
 
-## Code of Conduct
+Wrangler prints the public URL. To choose another Worker name, run `npm run deploy:workers -- --name my-launch-room`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The dev and deploy commands generate separate application keys on first use in `workers/.dev.vars` and `workers/.deploy.vars`. Keep your deployment key for future deploys to preserve existing sessions. Both files are ignored by Git.
 
-## Security Vulnerabilities
+## Read the code
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
-
-## License
-
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| What | Where |
+| --- | --- |
+| Start Laravel and route each room to its Durable Object | [Worker entry point](src/worker.rs) |
+| Initialize the room and run its migration | [Durable Object](src/worker/room.rs), [migration](workers/room-migrations/2026_12_04_000000_create_launch_room.rs) |
+| Validate forms and read or update checklist items | [Laravel handlers](src/http/handlers/launch_room.rs) |
+| Render the pages | [Inertia pages](resources/js/pages/) |
+| Learn the base Workers port | [Laravel Rust Workers starter](https://github.com/bosunski/laravel-rust-workers-starter) |
