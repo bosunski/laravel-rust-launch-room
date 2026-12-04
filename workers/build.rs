@@ -11,6 +11,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let manifest = vite.manifest_path();
     println!("cargo::rerun-if-changed=../public/build/manifest.json");
     println!("cargo::rerun-if-changed=../resources/views");
+    println!("cargo::rerun-if-changed=../database/migrations/d1");
+    println!("cargo::rerun-if-changed=../database/migrations/incident-timeline");
     let entries: BTreeMap<String, serde_json::Value> = serde_json::from_slice(
         &std::fs::read(&manifest).map_err(|error| format!("run `npm run build` in the starter first: {error}"))?,
     )?;

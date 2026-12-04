@@ -21,7 +21,11 @@ pub struct IncidentTimeline {
 impl DurableObject for IncidentTimeline {
     fn new(state: State, env: Env) -> Self {
         Self {
-            laravel: DurableLaravel::new(state, "timeline", migrations!("incident-migrations")),
+            laravel: DurableLaravel::new(
+                state,
+                "timeline",
+                migrations!("../database/migrations/incident-timeline"),
+            ),
             env,
         }
     }
@@ -51,15 +55,18 @@ impl IncidentTimeline {
     }
 }
 
-#[wasm_bindgen(module = "/incident-bindings.mjs")]
+#[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = recordIncidentOpened)]
-    fn record_incident_opened(env: &Env, id: &str) -> std::result::Result<Promise, JsValue>;
+    type IncidentTimelineRpc;
+
+    #[wasm_bindgen(method, catch, structural, js_name = recordOpened)]
+    fn record_opened(this: &IncidentTimelineRpc) -> Result<Promise, JsValue>;
 }
 
 pub async fn open_timeline(env: &Env, id: &str) -> laravel::Result<()> {
     SendFuture::new(async {
-        let promise = record_incident_opened(env, id).map_err(worker::Error::from)?;
+        let timeline: IncidentTimelineRpc = env.durable_object(BINDING)?.get_by_name(id)?.into_rpc();
+        let promise = timeline.record_opened().map_err(worker::Error::from)?;
         JsFuture::from(promise).await.map_err(worker::Error::from)?;
         Ok::<_, worker::Error>(())
     })

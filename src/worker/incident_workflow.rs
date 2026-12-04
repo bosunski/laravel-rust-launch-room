@@ -18,7 +18,7 @@ use crate::workflows::incident_followup::IncidentFollowup;
 
 use super::{configure, lab::ensure_schema, worker_error};
 
-#[wasm_bindgen(module = "/incident-bindings.mjs")]
+#[wasm_bindgen(module = "/workflow-bindings.mjs")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = beginIncident)]
     fn begin_incident(env: &Env, id: &str) -> std::result::Result<Promise, JsValue>;

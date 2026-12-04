@@ -72,7 +72,7 @@ pub async fn ensure_schema(env: &Env) -> worker::Result<()> {
     }
 
     let app = configure(env, "https://incident-desk.invalid")?
-        .with_migrations(migrations!("lab-migrations"))
+        .with_migrations(migrations!("../database/migrations/d1"))
         .try_create()
         .map_err(worker_error)?;
     app.boot().await.map_err(worker_error)?;

@@ -26,6 +26,8 @@ Wrangler provisions the Worker and its D1, KV, R2, Queue, Workflow, and Durable 
 
 The dev and deploy commands generate separate application keys on first use in `workers/.dev.vars` and `workers/.deploy.vars`. Keep your deployment key for future deploys to preserve sessions.
 
+The D1 and per-incident SQLite migration sets live under `database/migrations/`. Laravel runs each set against its own connection.
+
 ## Try an incident
 
 1. Open a sample incident or report one. Create a workspace account to regain access from another browser.
@@ -38,7 +40,7 @@ Use sample data in the public deployment. The app keeps incident-response notes 
 | Feature | Source |
 | --- | --- |
 | Models, relationships, and typed queries | [Models](src/models/) and [incident handlers](src/http/handlers/incidents.rs) |
-| Laravel migrations | [D1](workers/lab-migrations/) and [Durable Object SQLite](workers/incident-migrations/) |
+| Laravel migrations | [D1](database/migrations/d1/) and [Durable Object SQLite](database/migrations/incident-timeline/) |
 | Durable Object HTTP and RPC | [Rust object](src/worker/incident_timeline.rs) and [Worker exports](workers/entry.mjs) |
 | Laravel queue and workflow | [Jobs](src/jobs/) and [workflows](src/workflows/) |
 | Inertia pages | [Incident pages](resources/js/pages/Incidents/) |
