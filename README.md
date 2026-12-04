@@ -1,8 +1,6 @@
-# Launch Room
+# Laravel Rust on Cloudflare Workers
 
-A shareable release checklist built on the official Laravel Rust starter. Create a room, add checks, and mark items complete as your team gets ready to ship. Anyone with the room link can edit it.
-
-Laravel handles the routes, input validation, and session cookies. Inertia renders the React UI inside the Worker. Each room uses its own SQLite Durable Object with a Laravel migration and Laravel models. Wrangler creates the Durable Object binding on deploy.
+A public catalog of runnable integrations and a release workspace built from the official Laravel Rust starter. Use the catalog to try one feature, or open Launch Room to see how the integrations work together.
 
 ## Run locally
 
@@ -15,7 +13,7 @@ npm ci
 npm run dev:workers
 ```
 
-Open the URL printed by Wrangler, usually `http://localhost:8787`. Local rooms are stored by Wrangler on your machine, and no Cloudflare login is needed for local development.
+Open the URL printed by Wrangler. Local development uses workerd and local bindings. To exercise the scheduled handler locally, run `npm run dev:workers -- --test-scheduled` and open `/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`. The scheduler demo shows the resulting timestamp.
 
 ## Deploy to Cloudflare
 
@@ -26,16 +24,22 @@ npm exec -- wrangler login
 npm run deploy:workers
 ```
 
-Wrangler prints the public URL. To choose another Worker name, run `npm run deploy:workers -- --name my-launch-room`.
+Wrangler provisions the Worker and its D1, KV, R2, Queue, Workflow, and Durable Object bindings. Enable R2 on the account if Wrangler requests it. Laravel applies the D1 schema on startup. To choose another Worker name, run `npm run deploy:workers -- --name my-launch-room`.
 
-The dev and deploy commands generate separate application keys on first use in `workers/.dev.vars` and `workers/.deploy.vars`. Keep your deployment key for future deploys to preserve existing sessions. Both files are ignored by Git.
+The dev and deploy commands generate separate application keys on first use in `workers/.dev.vars` and `workers/.deploy.vars`. Keep your deployment key for future deploys to preserve existing sessions. Both files and the deployment-specific Wrangler config are ignored by Git.
 
-## Read the code
+## Try a release
+
+1. Open Launch Room and create a room. Share its edit link with a teammate.
+2. Complete the checklist, then add release evidence. Another tab with the same room link will see updates through a WebSocket.
+3. Request approval. Cloudflare Queues delivers the Laravel job that prepares the release, then a Laravel workflow waits for approval.
+4. Approve and download the manifest that the workflow saves to R2.
+
+Use sample data in the public demo. Anyone with a room link can edit that room.
 
 | What | Where |
 | --- | --- |
-| Start Laravel and route each room to its Durable Object | [Worker entry point](src/worker.rs) |
-| Initialize the room and run its migration | [Durable Object](src/worker/room.rs), [migration](workers/room-migrations/2026_12_04_000000_create_launch_room.rs) |
-| Validate forms and read or update checklist items | [Laravel handlers](src/http/handlers/launch_room.rs) |
-| Render the pages | [Inertia pages](resources/js/pages/) |
-| Learn the base Workers port | [Laravel Rust Workers starter](https://github.com/bosunski/laravel-rust-workers-starter) |
+| Feature catalog and actions | [Inertia pages](resources/js/pages/) and [Laravel feature handlers](src/http/handlers/features.rs) |
+| DB and bindings | [Worker services](src/worker/lab.rs), [D1 migrations](workers/lab-migrations/), [room migration](workers/room-migrations/) |
+| Release lifecycle | [Room handlers](src/http/handlers/launch_room.rs) and [approval workflow](src/worker/release_workflow.rs) |
+| Basic Workers port | [Laravel Rust Workers starter](https://github.com/bosunski/laravel-rust-workers-starter) |

@@ -1,6 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { useCallback, useState } from 'react';
 import LaunchHeader from '../components/LaunchHeader';
+import { useLiveRoom } from '../components/useLiveRoom';
+import type { Receipt } from '../features';
 
 const stages = [
     { id: 'build', name: 'Build' },
@@ -19,12 +21,16 @@ interface Props {
     id: string;
     title: string;
     checks: Check[];
+    release: Receipt | null;
+    evidence: boolean;
 }
 
-export default function Room({ id, title, checks }: Props) {
+export default function Room({ id, title, checks, release, evidence }: Props) {
     const [shareStatus, setShareStatus] = useState('');
     const completed = checks.filter((check) => check.complete === 1).length;
     const ready = completed === checks.length;
+    const refresh = useCallback(() => router.reload({ only: ['checks', 'release', 'evidence'] }), []);
+    const { presence } = useLiveRoom(id, refresh);
     const roomUrl = `/rooms/${id}`;
 
     async function share() {
@@ -44,7 +50,7 @@ export default function Room({ id, title, checks }: Props) {
                 <section className="room-heading">
                     <div>
                         <h1>{title}</h1>
-                        <p>Release checklist</p>
+                        <p>Release checklist{presence !== null && ` · ${presence} connected`}</p>
                     </div>
                     <div className="room-share">
                         <button className="launch-secondary" type="button" onClick={share}>
@@ -153,6 +159,83 @@ export default function Room({ id, title, checks }: Props) {
                                 </>
                             )}
                         </Form>
+                        <section className="feature-panel">
+                            <h2>Release evidence</h2>
+                            <Form
+                                action={`${roomUrl}/evidence`}
+                                method="post"
+                                className="launch-form"
+                                resetOnSuccess={['evidence']}
+                                options={{ preserveScroll: true }}
+                            >
+                                {({ errors, processing }) => (
+                                    <>
+                                        <label htmlFor="room-evidence">Report or release notes</label>
+                                        <textarea id="room-evidence" name="evidence" required maxLength={8192} />
+                                        {errors.evidence && (
+                                            <p className="launch-error" role="alert">
+                                                {errors.evidence}
+                                            </p>
+                                        )}
+                                        <button className="launch-secondary" disabled={processing}>
+                                            Save evidence to R2
+                                        </button>
+                                    </>
+                                )}
+                            </Form>
+                            {evidence && (
+                                <a className="launch-source" href={`${roomUrl}/files/evidence`}>
+                                    Download evidence
+                                </a>
+                            )}
+                        </section>
+                        <section className="feature-panel">
+                            <h2>Release approval</h2>
+                            {release ? (
+                                <>
+                                    <span className="feature-service">{release.status}</span>
+                                    <p aria-live="polite">{release.detail}</p>
+                                    {release.status === 'waiting' && (
+                                        <Link
+                                            className="launch-primary"
+                                            as="button"
+                                            method="post"
+                                            href={`${roomUrl}/approve`}
+                                            preserveScroll
+                                        >
+                                            Approve and publish
+                                        </Link>
+                                    )}
+                                    {release.status === 'published' ? (
+                                        <a className="launch-secondary" href={`${roomUrl}/files/manifest`}>
+                                            Download manifest
+                                        </a>
+                                    ) : (
+                                        <button className="launch-secondary" onClick={refresh} type="button">
+                                            Refresh status
+                                        </button>
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    <p>Complete the checklist and add evidence to request approval.</p>
+                                    <Form
+                                        action={`${roomUrl}/release`}
+                                        method="post"
+                                        options={{ preserveScroll: true }}
+                                    >
+                                        {({ processing }) => (
+                                            <button
+                                                className="launch-primary"
+                                                disabled={!ready || !evidence || processing}
+                                            >
+                                                Request approval
+                                            </button>
+                                        )}
+                                    </Form>
+                                </>
+                            )}
+                        </section>
                     </aside>
                 </div>
             </main>

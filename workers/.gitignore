@@ -4,3 +4,4 @@
 /.ssr/
 /.dev.vars
 /.deploy.vars
+/.deploy.wrangler.jsonc

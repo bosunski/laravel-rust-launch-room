@@ -116,7 +116,8 @@
     align-items: stretch;
 }
 .launch-form input,
-.launch-form select {
+.launch-form select,
+.launch-form textarea {
     min-width: 0;
     width: 100%;
     min-height: 48px;
@@ -424,5 +425,95 @@
 @media (max-width: 390px) {
     .launch-form-line {
         flex-direction: column;
+    }
+}
+
+.feature-main {
+    width: min(1120px, calc(100% - 48px));
+    margin-inline: auto;
+    padding-block: 36px 68px;
+}
+
+.feature-intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 20px;
+    margin-block: 20px 34px;
+}
+
+.feature-intro h1 {
+    font: 400 clamp(3.1rem, 8vw, 6.4rem)/0.94 var(--font-serif);
+    overflow-wrap: anywhere;
+}
+
+.feature-intro h1 em,
+.feature-service {
+    color: var(--launch-accent);
+}
+.feature-intro p {
+    margin-top: 14px;
+    color: var(--launch-muted);
+}
+.feature-grid,
+.feature-detail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 14px;
+}
+.feature-card,
+.feature-panel {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding: 21px;
+    border-radius: 15px;
+    background: var(--launch-panel);
+    border: 1px solid var(--launch-line);
+    overflow-wrap: anywhere;
+}
+.feature-card:hover {
+    border-color: var(--launch-accent);
+}
+.feature-service {
+    font-size: 0.78rem;
+    font-weight: 650;
+}
+.feature-card h2,
+.feature-panel h2,
+.feature-panel h3 {
+    font-weight: 700;
+}
+.feature-card h2 {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+.feature-card p,
+.feature-panel p {
+    color: var(--launch-muted);
+}
+.feature-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.feature-detail {
+    margin-bottom: 22px;
+}
+.feature-panel .launch-secondary {
+    width: fit-content;
+}
+.feature-panel textarea {
+    min-height: 92px;
+}
+
+@media (max-width: 700px) {
+    .feature-main {
+        width: calc(100% - 32px);
+    }
+    .feature-intro {
+        flex-direction: column;
+        align-items: start;
     }
 }

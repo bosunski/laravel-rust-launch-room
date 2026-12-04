@@ -1666,6 +1666,7 @@ dependencies = [
  "laravel-vite-rust",
  "laravel-workers",
  "minijinja",
+ "serde",
  "serde_json",
  "uuid",
  "wasm-bindgen",
@@ -1888,6 +1889,7 @@ dependencies = [
  "serde_json",
  "serde_urlencoded",
  "sqlx",
+ "sqlx-cloudflare-d1",
  "sqlx-cloudflare-do",
  "sqlx-core",
  "tempfile",
@@ -2233,8 +2235,10 @@ dependencies = [
  "serde",
  "serde-wasm-bindgen",
  "serde_json",
+ "sqlx-cloudflare-d1",
  "sqlx-cloudflare-do",
  "tower-service",
+ "wasm-bindgen",
  "worker",
 ]
 
@@ -3224,6 +3228,22 @@ dependencies = [
  "js-sys",
  "sqlx-core",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "sqlx-cloudflare-d1"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9d593225d84dd7d81636da7881dfe775450c8ff6734617939b7e4b4c2236896"
+dependencies = [
+ "futures-core",
+ "futures-util",
+ "js-sys",
+ "log",
+ "sqlx-cloudflare-core",
+ "sqlx-core",
+ "wasm-bindgen",
+ "worker",
 ]
 
 [[package]]

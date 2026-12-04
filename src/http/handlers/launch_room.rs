@@ -2,10 +2,20 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::model;
 use laravel::prelude::*;
 use laravel::validation::{ValidRequest, invalid};
-use laravel::{Result, db::default_connection};
+use laravel::{
+    Result,
+    db::{connection, default_connection},
+    storage::FileResponse,
+};
 use worker::{Env, Method, Request as WorkerRequest, RequestInit};
 
-use crate::worker::{binding_error, room::BINDING};
+use super::features;
+use crate::worker::{
+    binding_error,
+    lab::{DATABASE, DISK},
+    release_workflow::PrepareRelease,
+    room::BINDING,
+};
 
 #[model(table = "rooms")]
 struct Room {
@@ -74,9 +84,11 @@ pub(crate) async fn create(input: ValidRequest<RoomInput>) -> Result<Redirect> {
 pub(crate) async fn show(Params(id): Params<String>) -> Result<Page> {
     let room = Room::query().first().await?.ok_or_else(|| laravel::abort(404))?;
     let checks = Check::query().order_by(Check::position.asc()).get().await?;
+    let release = features::find(&id).await?;
+    let evidence = laravel::storage::disk(DISK)?.exists(&evidence_path(&id)).await?;
     Ok(inertia::render(
         "Room",
-        props! { id => id, title => room.title, checks => checks },
+        props! { id => id, title => room.title, checks => checks, release => release, evidence => evidence },
     ))
 }
 
@@ -105,6 +117,7 @@ pub(crate) async fn add(Params(id): Params<String>, input: ValidRequest<CheckInp
         invalid! { title => "This room has reached its limit of 40 checklist items." };
     }
 
+    notify(&id, "Checklist item added").await;
     Ok(Redirect::to(format!("/rooms/{id}")).status(303))
 }
 
@@ -122,5 +135,90 @@ pub(crate) async fn update(Params((id, check, status)): Params<(String, String, 
     if changed == 0 {
         return Err(laravel::abort(404));
     }
+    notify(&id, "Checklist updated").await;
     Ok(Redirect::to(format!("/rooms/{id}")).status(303))
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub(crate) struct EvidenceInput {
+    #[validate(required, max_length(8192))]
+    evidence: String,
+}
+
+pub(crate) async fn attach(Params(id): Params<String>, input: ValidRequest<EvidenceInput>) -> Result<Redirect> {
+    let (input, _) = input.into_parts();
+    let evidence = input.evidence.trim();
+    if evidence.is_empty() {
+        invalid! { evidence => "Enter some release evidence." };
+    }
+    laravel::storage::disk(DISK)?
+        .put(&evidence_path(&id), evidence.to_owned())
+        .await?;
+    notify(&id, "Release evidence updated").await;
+    Ok(Redirect::to(format!("/rooms/{id}")).status(303))
+}
+
+pub(crate) async fn request_approval(Params(id): Params<String>) -> Result<Redirect> {
+    if Check::query().filter(Check::complete.eq(0)).exists().await? {
+        return Err(laravel::abort_with(
+            409,
+            "Complete the checklist before requesting approval.",
+        ));
+    }
+    if !laravel::storage::disk(DISK)?.exists(&evidence_path(&id)).await? {
+        return Err(laravel::abort_with(
+            409,
+            "Add release evidence before requesting approval.",
+        ));
+    }
+
+    let room = Room::query().first().await?.ok_or_else(|| laravel::abort(404))?;
+    connection(DATABASE)?
+        .query(
+            "INSERT INTO lab_receipts (id, label, status, detail)
+        VALUES (?, ?, 'queued', 'Preparing the release summary.') ON CONFLICT(id) DO NOTHING",
+        )
+        .bind(&id)
+        .bind(&room.title)
+        .insert()
+        .await?;
+    if features::find(&id)
+        .await?
+        .is_some_and(|receipt| receipt.status == "queued")
+    {
+        PrepareRelease {
+            id: id.clone(),
+            retry: false,
+            approval: true,
+        }
+        .dispatch()
+        .await?;
+    }
+    notify(&id, "Approval requested").await;
+    Ok(Redirect::to(format!("/rooms/{id}")).status(303))
+}
+
+pub(crate) async fn approve_release(Params(id): Params<String>, request: Request) -> Result<Redirect> {
+    features::approve(&request, &id).await?;
+    Ok(Redirect::to(format!("/rooms/{id}")).status(303))
+}
+
+pub(crate) async fn download(Params((id, kind)): Params<(String, String)>) -> Result<FileResponse> {
+    let path = match kind.as_str() {
+        "evidence" => evidence_path(&id),
+        "manifest" => format!("manifests/{id}.json"),
+        _ => return Err(laravel::abort(404)),
+    };
+    laravel::storage::disk(DISK)?.download(&path)
+}
+
+fn evidence_path(id: &str) -> String {
+    format!("rooms/{id}/evidence.txt")
+}
+
+async fn notify(id: &str, message: &str) {
+    if let Err(error) = features::broadcast(id, message).await {
+        worker::console_error!("Could not broadcast launch-room update: {error}");
+    }
 }

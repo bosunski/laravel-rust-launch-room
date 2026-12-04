@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const [command, ...args] = process.argv.slice(2);
@@ -24,7 +24,25 @@ try {
 }
 
 const options = command === 'dev' ? ['--local'] : ['--secrets-file', secrets];
-run('wrangler', [command, '--config', 'workers/wrangler.jsonc', ...options, ...args], root);
+const template = fileURLToPath(new URL('wrangler.jsonc', import.meta.url));
+const config = command === 'dev' ? template : deployConfig();
+run('wrangler', [command, '--config', config, ...options, ...args], root);
+
+function deployConfig() {
+    const index = args.indexOf('--name');
+    const original = 'laravel-rust-launch-room';
+    const name = index === -1 ? original : args[index + 1];
+    if (!name || !/^[a-z0-9][a-z0-9-]{0,42}$/.test(name)) {
+        throw new Error('Use a lowercase Worker name of up to 43 characters.');
+    }
+
+    const config = fileURLToPath(new URL('.deploy.wrangler.jsonc', import.meta.url));
+    const text = readFileSync(template, 'utf8')
+        .replace(`"name": "${original}"`, `"name": "${name}"`)
+        .replaceAll('laravel-launch-room-', `${name}-`);
+    writeFileSync(config, text);
+    return config;
+}
 
 function run(program, argv, cwd) {
     const result = spawnSync(program, argv, { cwd, stdio: 'inherit' });

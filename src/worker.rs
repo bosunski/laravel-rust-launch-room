@@ -4,11 +4,17 @@ use laravel::config::Env as LaravelEnv;
 use minijinja::{Error, ErrorKind, Value};
 use worker::{Context, Env, HttpRequest, Response, event};
 
+pub(crate) mod lab;
+pub(crate) mod release_workflow;
 pub(crate) mod room;
 pub(crate) mod ssr;
 
 #[event(fetch)]
 async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Result<Response> {
+    if let Some(step) = release_workflow::step_binding(&env)? {
+        return release_workflow::run(request, &env, step).await;
+    }
+    lab::ensure_schema(&env).await?;
     let incoming = worker::Request::try_from(request)?;
     let origin = incoming.url()?.origin().ascii_serialization();
     if let Some(path) = incoming.path().strip_prefix("/rooms/") {
@@ -41,22 +47,27 @@ fn worker_response(mut response: laravel::axum::response::Response) -> worker::R
 
 pub(super) fn configure(env: &Env, origin: &str) -> worker::Result<laravel::foundation::ApplicationBuilder> {
     let key = env.secret("APP_KEY")?.to_string();
-    Ok(crate::configure()
-        .with_views(|views, _| {
-            views
-                .namespace("starter", laravel::embed!("../resources/views"))
-                .minijinja(configure_vite);
-        })
-        .replace_env(LaravelEnv::from_iter([
-            ("APP_NAME", "Launch Room"),
-            ("APP_ENV", "production"),
-            ("APP_URL", origin),
-            ("APP_KEY", key.as_str()),
-            ("INERTIA_SSR", "true"),
-            ("CACHE_STORE", "memory"),
-            ("SESSION_DRIVER", "cookie"),
-            ("QUEUE_CONNECTION", "sync"),
-        ])))
+    lab::services(
+        crate::configure()
+            .with_views(|views, _| {
+                views
+                    .namespace("starter", laravel::embed!("../resources/views"))
+                    .minijinja(configure_vite);
+            })
+            .replace_env(LaravelEnv::from_iter([
+                ("APP_NAME", "Launch Room"),
+                ("APP_ENV", "production"),
+                ("APP_URL", origin),
+                ("APP_KEY", key.as_str()),
+                ("INERTIA_SSR", "true"),
+                ("CACHE_STORE", "memory"),
+                ("SESSION_DRIVER", "database"),
+                ("SESSION_CONNECTION", lab::DATABASE),
+                ("SESSION_ENCRYPT", "true"),
+                ("QUEUE_CONNECTION", "work"),
+            ])),
+        env,
+    )
 }
 
 pub(crate) fn binding_error(error: worker::Error) -> laravel::Error {
