@@ -1,6 +1,6 @@
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import Worker from './build/worker/shim.mjs';
-export { LaunchRoom } from './build/worker/shim.mjs';
+export { IncidentTimeline, LaunchRoom } from './build/worker/shim.mjs';
 export default class LaunchWorker extends Worker {
     async fetch(request) {
         const url = new URL(request.url);
@@ -75,7 +75,11 @@ export class ReleaseApproval extends WorkflowEntrypoint {
         const response = await worker.fetch(
             new Request('https://workflow.internal/', {
                 method: 'POST',
-                body: JSON.stringify({ id: event.payload.id, timestamp: event.timestamp.valueOf() }),
+                body: JSON.stringify({
+                    id: event.payload.id,
+                    kind: event.payload.kind,
+                    timestamp: event.timestamp.valueOf(),
+                }),
             }),
         );
         if (!response.ok) {

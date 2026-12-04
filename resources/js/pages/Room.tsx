@@ -2,13 +2,19 @@ import { Form, Head, Link, router } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
 import LaunchHeader from '../components/LaunchHeader';
 import { useLiveRoom } from '../components/useLiveRoom';
-import type { Receipt } from '../features';
 
 const stages = [
     { id: 'build', name: 'Build' },
     { id: 'verify', name: 'Verify' },
     { id: 'release', name: 'Release' },
 ] as const;
+
+interface Receipt {
+    id: string;
+    label: string;
+    status: string;
+    detail: string;
+}
 
 interface Check {
     id: string;

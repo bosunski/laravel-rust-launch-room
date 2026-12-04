@@ -1,36 +1,21 @@
+use crate::models::{Check, Room};
 use laravel::inertia::{self, Page, props};
-use laravel::model::model;
 use laravel::prelude::*;
 use laravel::validation::{ValidRequest, invalid};
 use laravel::{
     Result,
-    db::{connection, default_connection},
+    db::{default_connection, table, values},
     storage::FileResponse,
 };
 use worker::{Env, Method, Request as WorkerRequest, RequestInit};
 
-use super::features;
+use crate::actions::releases;
 use crate::worker::{
     binding_error,
     lab::{DATABASE, DISK},
     release_workflow::PrepareRelease,
     room::BINDING,
 };
-
-#[model(table = "rooms")]
-struct Room {
-    id: String,
-    title: String,
-}
-
-#[model(table = "checks")]
-struct Check {
-    id: String,
-    title: String,
-    stage: String,
-    complete: i64,
-    position: i64,
-}
 
 #[laravel::input]
 #[validate(anyone)]
@@ -84,7 +69,7 @@ pub(crate) async fn create(input: ValidRequest<RoomInput>) -> Result<Redirect> {
 pub(crate) async fn show(Params(id): Params<String>) -> Result<Page> {
     let room = Room::query().first().await?.ok_or_else(|| laravel::abort(404))?;
     let checks = Check::query().order_by(Check::position.asc()).get().await?;
-    let release = features::find(&id).await?;
+    let release = releases::find(&id).await?;
     let evidence = laravel::storage::disk(DISK)?.exists(&evidence_path(&id)).await?;
     Ok(inertia::render(
         "Room",
@@ -174,16 +159,16 @@ pub(crate) async fn request_approval(Params(id): Params<String>) -> Result<Redir
     }
 
     let room = Room::query().first().await?.ok_or_else(|| laravel::abort(404))?;
-    connection(DATABASE)?
-        .query(
-            "INSERT INTO lab_receipts (id, label, status, detail)
-        VALUES (?, ?, 'queued', 'Preparing the release summary.') ON CONFLICT(id) DO NOTHING",
-        )
-        .bind(&id)
-        .bind(&room.title)
-        .insert()
+    table("lab_receipts")
+        .connection(DATABASE)
+        .insert_or_ignore(values! {
+            id: &id,
+            label: room.title,
+            status: "queued",
+            detail: "Preparing the release summary.",
+        })
         .await?;
-    if features::find(&id)
+    if releases::find(&id)
         .await?
         .is_some_and(|receipt| receipt.status == "queued")
     {
@@ -200,7 +185,7 @@ pub(crate) async fn request_approval(Params(id): Params<String>) -> Result<Redir
 }
 
 pub(crate) async fn approve_release(Params(id): Params<String>, request: Request) -> Result<Redirect> {
-    features::approve(&request, &id).await?;
+    releases::approve(&request, &id).await?;
     Ok(Redirect::to(format!("/rooms/{id}")).status(303))
 }
 
@@ -218,7 +203,7 @@ fn evidence_path(id: &str) -> String {
 }
 
 async fn notify(id: &str, message: &str) {
-    if let Err(error) = features::broadcast(id, message).await {
+    if let Err(error) = releases::broadcast(id, message).await {
         worker::console_error!("Could not broadcast launch-room update: {error}");
     }
 }

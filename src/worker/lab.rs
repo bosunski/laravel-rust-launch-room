@@ -9,7 +9,6 @@ use laravel_workers::{
     database::d1_connections,
     queue::{WorkersQueue, process_batch},
     r2::R2Storage,
-    schedule::ScheduledAt,
 };
 use wasm_bindgen::prelude::*;
 use worker::{
@@ -50,7 +49,7 @@ pub fn services(app: ApplicationBuilder, env: &Env) -> worker::Result<Applicatio
                 .add_connection(QUEUE, QueueConfig::custom(QUEUE).queue(queue_name));
         })
         .with_auth(|auth, _| {
-            auth.session::<laravel::model::Users<crate::http::handlers::features::LabUser>>();
+            auth.session::<laravel::model::Users<crate::models::IncidentUser>>();
         })
         .with_services(move |services| {
             services.instance(d1_connections(bindings.clone()));
@@ -125,22 +124,10 @@ pub fn scheduled(
 async fn tick(event: ScheduledEvent, env: Env) -> worker::Result<()> {
     ensure_schema(&env).await?;
     let application = configure(&env, "https://launch-room.invalid")?.with_schedule(|schedule, _| {
-        schedule.call(record_tick).name("launch-room:tick").cron("* * * * *");
+        schedule
+            .call(crate::actions::incident_reminders::send)
+            .name("incidents:remind")
+            .cron("* * * * *");
     });
     laravel_workers::schedule::scheduled(application, event).await
-}
-
-async fn record_tick(at: laravel::container::Inject<ScheduledAt>) -> laravel::Result<()> {
-    let stamp = at.0.to_string();
-    let database = default_connection()?;
-    database
-        .query(
-            "INSERT INTO lab_receipts (id, label, status, detail)
-        VALUES ('cron', 'Laravel scheduled callback', 'ran', ?)
-        ON CONFLICT(id) DO UPDATE SET detail = excluded.detail",
-        )
-        .bind(stamp)
-        .statement()
-        .await?;
-    Ok(())
 }

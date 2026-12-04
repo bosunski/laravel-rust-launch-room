@@ -4,7 +4,7 @@ use laravel::axum::body::{Body, to_bytes};
 use laravel::queue::{Attempt, Queueable, job};
 use laravel::time::{Timestamp, ToSpan};
 use laravel::workflow::{Run, StepOptions, execute, workflow};
-use laravel::{Result, container::Inject, db::connection};
+use laravel::{Result, container::Inject};
 use laravel_workers::workflow::WorkersSteps;
 use serde::Deserialize;
 use wasm_bindgen::prelude::*;
@@ -15,9 +15,11 @@ use worker::{
     wasm_bindgen_futures::JsFuture,
 };
 
+use crate::{models::Receipt, workflows::incident_followup::IncidentFollowup};
+
 use super::{
     configure,
-    lab::{DATABASE, DISK, ensure_schema},
+    lab::{DISK, ensure_schema},
     worker_error,
 };
 
@@ -26,12 +28,26 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = beginRelease)]
     fn begin(env: &Env, id: &str) -> std::result::Result<Promise, JsValue>;
 
+    #[wasm_bindgen(catch, js_name = beginIncident)]
+    fn begin_incident(env: &Env, id: &str) -> std::result::Result<Promise, JsValue>;
+
+    #[wasm_bindgen(catch, js_name = acknowledgeIncident)]
+    fn acknowledge_incident(env: &Env, id: &str) -> std::result::Result<Promise, JsValue>;
+
     #[wasm_bindgen(catch, js_name = approveRelease)]
     fn approve(env: &Env, id: &str) -> std::result::Result<Promise, JsValue>;
 }
 
 pub async fn start(env: &Env, id: &str) -> Result<()> {
     invoke(env, id, begin).await
+}
+
+pub async fn start_incident(env: &Env, id: &str) -> Result<()> {
+    invoke(env, id, begin_incident).await
+}
+
+pub async fn acknowledge(env: &Env, id: &str) -> Result<()> {
+    invoke(env, id, acknowledge_incident).await
 }
 
 pub async fn send_approval(env: &Env, id: &str) -> Result<()> {
@@ -121,12 +137,12 @@ impl ReleaseApproval {
         run.step_with("publish release manifest", options, move || {
             let id = step_id.clone();
             async move {
-                let db = connection(DATABASE)?;
-                let label = db
-                    .query("SELECT label FROM lab_receipts WHERE id = ?")
-                    .bind(&id)
-                    .scalar::<String>()
-                    .await?;
+                let receipt = Receipt::query()
+                    .filter(Receipt::id.eq(id.as_str()))
+                    .first()
+                    .await?
+                    .ok_or_else(|| laravel::Error::msg("Missing release receipt"))?;
+                let label = receipt.label;
                 let manifest = serde_json::json!({"release": label, "run": id, "approved": true});
                 laravel::storage::disk(DISK)?
                     .put(&format!("manifests/{id}.json"), manifest.to_string())
@@ -145,23 +161,24 @@ impl ReleaseApproval {
 }
 
 async fn set_queue_status(id: &str, status: &str, detail: &str) -> Result<()> {
-    connection(DATABASE)?
-        .query("UPDATE lab_receipts SET status = ?, detail = ? WHERE id = ? AND status IN ('queued', 'retrying', 'preparing')")
-        .bind(status)
-        .bind(detail)
-        .bind(id)
+    Receipt::query()
+        .filter(
+            Receipt::id.eq(id)
+                & (Receipt::status.eq("queued") | Receipt::status.eq("retrying") | Receipt::status.eq("preparing")),
+        )
         .update()
+        .status(status)
+        .detail(detail)
         .await?;
     Ok(())
 }
 
 async fn set_status(id: &str, status: &str, detail: &str) -> Result<()> {
-    connection(DATABASE)?
-        .query("UPDATE lab_receipts SET status = ?, detail = ? WHERE id = ?")
-        .bind(status)
-        .bind(detail)
-        .bind(id)
+    Receipt::query()
+        .filter(Receipt::id.eq(id))
         .update()
+        .status(status)
+        .detail(detail)
         .await?;
     Ok(())
 }
@@ -179,6 +196,7 @@ pub(super) fn step_binding(env: &Env) -> worker::Result<Option<Function>> {
 #[derive(Deserialize)]
 struct Input {
     id: String,
+    kind: Option<String>,
     timestamp: i64,
 }
 
@@ -198,13 +216,12 @@ pub(super) async fn run(request: HttpRequest, env: &Env, step: Function) -> work
         .map_err(worker_error)?;
     app.boot().await.map_err(worker_error)?;
     app.scope(async || {
-        SendFuture::new(execute(
-            ReleaseApproval { id: input.id },
-            run_id,
-            timestamp,
-            Arc::new(WorkersSteps::new(step).with_wait(wait)),
-        ))
-        .await
+        let steps = Arc::new(WorkersSteps::new(step).with_wait(wait));
+        if input.kind.as_deref() == Some("incident") {
+            SendFuture::new(execute(IncidentFollowup { id: input.id }, run_id, timestamp, steps)).await
+        } else {
+            SendFuture::new(execute(ReleaseApproval { id: input.id }, run_id, timestamp, steps)).await
+        }
     })
     .await
     .map_err(worker_error)?;

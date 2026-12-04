@@ -4,6 +4,7 @@ use laravel::config::Env as LaravelEnv;
 use minijinja::{Error, ErrorKind, Value};
 use worker::{Context, Env, HttpRequest, Response, event};
 
+pub(crate) mod incident_timeline;
 pub(crate) mod lab;
 pub(crate) mod release_workflow;
 pub(crate) mod room;
@@ -17,6 +18,18 @@ async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Res
     lab::ensure_schema(&env).await?;
     let incoming = worker::Request::try_from(request)?;
     let origin = incoming.url()?.origin().ascii_serialization();
+    if let Some(id) = incoming
+        .path()
+        .strip_prefix("/incidents/")
+        .and_then(|path| path.split('/').next())
+        .and_then(|id| id.parse::<uuid::Uuid>().ok())
+    {
+        return env
+            .durable_object(incident_timeline::BINDING)?
+            .get_by_name(&id.to_string())?
+            .fetch_with_request(incoming)
+            .await;
+    }
     if let Some(path) = incoming.path().strip_prefix("/rooms/") {
         let name = path.split('/').next().unwrap_or_default();
         return match uuid::Uuid::parse_str(name) {

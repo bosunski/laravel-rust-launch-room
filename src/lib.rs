@@ -8,7 +8,6 @@ pub mod events;
 pub mod http;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod listeners;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod models;
 pub mod routes;
 #[cfg(not(target_arch = "wasm32"))]
@@ -21,3 +20,12 @@ pub mod testing;
 mod worker;
 
 pub use app::{configure, create};
+
+#[cfg(target_arch = "wasm32")]
+mod actions;
+
+#[cfg(target_arch = "wasm32")]
+mod jobs;
+
+#[cfg(target_arch = "wasm32")]
+mod workflows;

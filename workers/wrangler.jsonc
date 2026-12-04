@@ -12,11 +12,13 @@
         "bindings": [
             { "name": "ROOMS", "class_name": "LaunchRoom" },
             { "name": "LIVE", "class_name": "FeatureLive" },
+            { "name": "INCIDENT_TIMELINES", "class_name": "IncidentTimeline" },
         ],
     },
     "migrations": [
         { "tag": "v1", "new_sqlite_classes": ["LaunchRoom"] },
         { "tag": "v2", "new_sqlite_classes": ["FeatureLive"] },
+        { "tag": "v3", "new_sqlite_classes": ["IncidentTimeline"] },
     ],
     "d1_databases": [{ "binding": "LAB_DB" }],
     "r2_buckets": [{ "binding": "EVIDENCE" }],
