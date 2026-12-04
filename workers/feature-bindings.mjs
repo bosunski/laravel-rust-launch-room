@@ -27,3 +27,7 @@ export async function acknowledgeIncident(env, id) {
     const run = await env.RELEASE_FLOW.get(id);
     await run.sendEvent({ type: 'incident-acknowledged', payload: true });
 }
+
+export async function recordIncidentOpened(env, id) {
+    await env.INCIDENT_TIMELINES.getByName(id).recordOpened();
+}

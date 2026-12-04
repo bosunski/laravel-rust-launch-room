@@ -1,6 +1,6 @@
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
-import Worker from './build/worker/shim.mjs';
-export { IncidentTimeline, LaunchRoom } from './build/worker/shim.mjs';
+import Worker, { IncidentTimeline as RustIncidentTimeline } from './build/worker/shim.mjs';
+export { LaunchRoom } from './build/worker/shim.mjs';
 export default class LaunchWorker extends Worker {
     async fetch(request) {
         const url = new URL(request.url);
@@ -17,6 +17,23 @@ export default class LaunchWorker extends Worker {
             return new Response('Expected a same-origin WebSocket request.', { status: 403 });
         }
         return this.env.LIVE.getByName(live[1]).fetch(request);
+    }
+}
+
+export class IncidentTimeline extends DurableObject {
+    #timeline;
+
+    constructor(ctx, env) {
+        super(ctx, env);
+        this.#timeline = new RustIncidentTimeline(ctx, env);
+    }
+
+    fetch(request) {
+        return this.#timeline.fetch(request);
+    }
+
+    recordOpened() {
+        return this.#timeline.recordOpened();
     }
 }
 

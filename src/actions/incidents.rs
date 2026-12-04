@@ -1,11 +1,10 @@
-use laravel::{Result, broadcast, session::Session};
-
-use worker::{Env, Method, Request, RequestInit, send::SendFuture};
-
-use crate::{
-    models::Incident,
-    worker::{binding_error, incident_timeline::BINDING},
+use laravel::{
+    Result, broadcast,
+    db::{table, values},
+    session::Session,
 };
+
+use crate::models::Incident;
 
 pub const WORKSPACE: &str = "incident-workspace";
 
@@ -40,21 +39,14 @@ pub async fn notify(access_key: &str) {
     }
 }
 
-pub async fn prepare_timeline(env: &Env, id: &str) -> Result<()> {
-    let status = SendFuture::new(async {
-        let timeline = env.durable_object(BINDING)?.get_by_name(id)?;
-        let mut init = RequestInit::new();
-        init.with_method(Method::Put);
-        let request = Request::new_with_init("https://incident-timeline.invalid/initialize", &init)?;
-        Ok::<_, worker::Error>(timeline.fetch_with_request(request).await?.status_code())
-    })
-    .await
-    .map_err(binding_error)?;
-    if status != 204 {
-        return Err(laravel::Error::msg(
-            "Could not initialize the private incident timeline",
-        ));
-    }
-
+pub async fn record_opened() -> Result<()> {
+    table("timeline_entries")
+        .connection("timeline")
+        .insert_or_ignore(values! {
+            id: "opened",
+            text: "Incident opened.",
+            recorded_at: laravel::now().timestamp().as_millisecond(),
+        })
+        .await?;
     Ok(())
 }
