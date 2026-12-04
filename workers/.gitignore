@@ -6,3 +6,4 @@
 /.deploy.vars
 /.deploy.wrangler.jsonc
 /.workflow.mjs
+/.broadcast.mjs

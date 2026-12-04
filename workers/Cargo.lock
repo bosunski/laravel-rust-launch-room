@@ -2222,7 +2222,7 @@ dependencies = [
 [[package]]
 name = "laravel-workers"
 version = "0.1.0"
-source = "git+https://github.com/bosunski/laravel-workers-adapter.git?rev=2c79ce44c1f9238095716edf83fd73d247f30dc0#2c79ce44c1f9238095716edf83fd73d247f30dc0"
+source = "git+https://github.com/bosunski/laravel-workers-adapter.git?rev=6626ba49c9433f00382c310e940d98bcd4688a81#6626ba49c9433f00382c310e940d98bcd4688a81"
 dependencies = [
  "bytes",
  "futures-util",
