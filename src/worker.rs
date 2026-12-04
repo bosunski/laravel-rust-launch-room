@@ -1,18 +1,14 @@
-use std::collections::BTreeMap;
-
-use laravel::config::Env as LaravelEnv;
-use minijinja::{Error, ErrorKind, Value};
 use worker::{Context, Env, HttpRequest, Response, event};
 
 pub(crate) mod bindings;
 pub(crate) mod incident_timeline;
 pub(crate) mod incident_workflow;
-pub(crate) mod ssr;
 
 #[event(fetch)]
 async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Result<Response> {
-    if let Some(step) = incident_workflow::step_binding(&env)? {
-        return incident_workflow::run(request, &env, step).await;
+    if let Some(invocation) = laravel_workers::workflow::Invocation::from_env(&env)? {
+        let app = bindings::boot(&env, "https://workflow.internal").await?;
+        return invocation.run(request, &app, incident_workflow::followup).await;
     }
     let incoming = worker::Request::try_from(request)?;
     let origin = incoming.url()?.origin().ascii_serialization();
@@ -28,8 +24,7 @@ async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Res
             .await;
     }
 
-    let app = bindings::boot(&env, &origin).await?;
-    worker_response(laravel_workers::dispatch(app, incoming.try_into()?, env).await?)
+    worker_response(bindings::fetch(incoming.try_into()?, env, &origin).await?)
 }
 
 fn worker_response(mut response: laravel::axum::response::Response) -> worker::Result<Response> {
@@ -45,50 +40,12 @@ fn worker_response(mut response: laravel::axum::response::Response) -> worker::R
 }
 
 pub(super) fn configure(env: &Env, origin: &str) -> worker::Result<laravel::foundation::ApplicationBuilder> {
-    let key = env.secret("APP_KEY")?.to_string();
-    bindings::services(
-        crate::configure()
-            .with_views(|views, _| {
-                views
-                    .namespace("starter", laravel::embed!("../resources/views"))
-                    .minijinja(configure_vite);
-            })
-            .replace_env(LaravelEnv::from_iter([
-                ("APP_NAME", "Incident Desk"),
-                ("APP_ENV", "production"),
-                ("APP_URL", origin),
-                ("APP_KEY", key.as_str()),
-                ("INERTIA_SSR", "true"),
-                ("CACHE_STORE", "memory"),
-                ("SESSION_ENCRYPT", "true"),
-            ])),
-        env,
-    )
+    let app = laravel_workers::vite_views!(crate::configure(), "../resources/views");
+    let app = laravel_workers::starter::configure(app, env, origin)?
+        .with_envs([("APP_NAME", "Incident Desk"), ("SESSION_ENCRYPT", "true")]);
+    bindings::services(app, env)
 }
 
 pub(crate) fn binding_error(error: worker::Error) -> laravel::Error {
     laravel::Error::msg(error.to_string())
-}
-
-fn worker_error(error: impl std::fmt::Display) -> worker::Error {
-    worker::Error::RustError(error.to_string())
-}
-
-// Workers have no application filesystem. Use the same Vite tags the native build would render.
-fn configure_vite(environment: &mut minijinja::Environment<'static>) {
-    let tags: BTreeMap<String, String> =
-        serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/vite-tags.json")))
-            .expect("the Worker build generates the Vite tags as JSON");
-    environment.add_function("vite", move |app: String, page: String| {
-        if app != "resources/js/app.tsx" {
-            return Err(Error::new(
-                ErrorKind::InvalidOperation,
-                format!("unknown Vite entry {app}"),
-            ));
-        }
-        tags.get(&page)
-            .map(|tags| Value::from_safe_string(tags.clone()))
-            .ok_or_else(|| Error::new(ErrorKind::InvalidOperation, format!("unknown Vite page {page}")))
-    });
-    environment.add_function("vite_react_refresh", || "");
 }

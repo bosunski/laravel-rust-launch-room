@@ -43,6 +43,16 @@ pub fn configure() -> ApplicationBuilder {
     })
 }
 
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn with_schedule(application: ApplicationBuilder) -> ApplicationBuilder {
+    application.with_schedule(|schedule, _| {
+        schedule
+            .call(crate::actions::incident_reminders::send)
+            .name("incidents:remind")
+            .cron("* * * * *");
+    })
+}
+
 pub fn create() -> Application {
     configure().create()
 }

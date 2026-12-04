@@ -12,23 +12,7 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 
     #[cfg(target_arch = "wasm32")]
-    fn root_view(&self, page: &inertia::RootPage<'_>) -> laravel::Result<laravel::view::Html> {
-        page.view("starter::app").render()
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    fn version(&self) -> Option<String> {
-        Some(env!("VITE_ASSET_VERSION").into())
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    fn configure(&self, config: inertia::Config) -> inertia::Config {
-        if laravel::config().inertia.ssr {
-            config.ssr(crate::worker::ssr::gateway())
-        } else {
-            config
-        }
-    }
+    laravel_workers::inertia_starter!();
 
     fn error_page(&self) -> Option<&str> {
         Some("Error")

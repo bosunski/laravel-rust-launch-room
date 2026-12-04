@@ -3,10 +3,7 @@ use std::rc::Rc;
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 use laravel_workers::{WorkerBindings, database::D1Migrations};
-use wasm_bindgen::prelude::*;
-use worker::{
-    Context, Env, MessageBatch, ScheduledEvent, event, js_sys::Promise, wasm_bindgen_futures::future_to_promise,
-};
+use worker::{Context, Env, HttpRequest, MessageBatch, ScheduledEvent, event};
 
 use super::configure;
 
@@ -38,32 +35,27 @@ pub(super) async fn ensure_schema(env: &Env, origin: &str) -> worker::Result<()>
     MIGRATIONS.with(Rc::clone).ensure(|| configure(env, origin)).await
 }
 
+pub(super) async fn fetch(
+    request: HttpRequest,
+    env: Env,
+    origin: &str,
+) -> worker::Result<laravel::axum::response::Response> {
+    let app = configure(&env, origin)?;
+    MIGRATIONS.with(Rc::clone).fetch(app, request, env).await
+}
+
 #[event(queue)]
 async fn queue(batch: MessageBatch<String>, env: Env, _: Context) -> worker::Result<()> {
-    let app = boot(&env, INTERNAL_ORIGIN).await?;
-    laravel_workers::queue::consume(&app, QUEUE, batch).await
+    let app = configure(&env, INTERNAL_ORIGIN)?;
+    MIGRATIONS.with(Rc::clone).consume(app, QUEUE, batch).await
 }
 
-#[wasm_bindgen]
-pub fn scheduled(
-    event: worker::worker_sys::ScheduledEvent,
-    env: Env,
-    _: worker::worker_sys::ScheduleContext,
-) -> Promise {
-    future_to_promise(async move {
-        tick(event.into(), env)
-            .await
-            .map(|()| JsValue::UNDEFINED)
-            .map_err(|error| JsError::new(&error.to_string()).into())
-    })
-}
+laravel_workers::scheduled_event!(tick);
 
 async fn tick(event: ScheduledEvent, env: Env) -> worker::Result<()> {
-    let application = configure(&env, INTERNAL_ORIGIN)?.with_schedule(|schedule, _| {
-        schedule
-            .call(crate::actions::incident_reminders::send)
-            .name("incidents:remind")
-            .cron("* * * * *");
-    });
-    MIGRATIONS.with(Rc::clone).scheduled(application, event).await
+    let app = configure(&env, INTERNAL_ORIGIN)?;
+    MIGRATIONS
+        .with(Rc::clone)
+        .scheduled(crate::app::with_schedule(app), event)
+        .await
 }

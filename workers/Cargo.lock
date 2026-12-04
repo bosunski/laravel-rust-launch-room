@@ -1665,9 +1665,7 @@ dependencies = [
  "base64 0.22.1",
  "infer",
  "laravel-rust",
- "laravel-vite-rust",
  "laravel-workers",
- "minijinja",
  "serde",
  "serde_json",
  "uuid",
@@ -2224,7 +2222,7 @@ dependencies = [
 [[package]]
 name = "laravel-workers"
 version = "0.1.0"
-source = "git+https://github.com/bosunski/laravel-workers-adapter.git?rev=20ab25ff15501dd995e4645d4344b16a0e5640f6#20ab25ff15501dd995e4645d4344b16a0e5640f6"
+source = "git+https://github.com/bosunski/laravel-workers-adapter.git?rev=e7291029bf37bd83fecfa75db3c592438a552537#e7291029bf37bd83fecfa75db3c592438a552537"
 dependencies = [
  "bytes",
  "futures-util",
@@ -2234,6 +2232,8 @@ dependencies = [
  "http",
  "inertia-laravel-rust",
  "laravel-rust",
+ "laravel-vite-rust",
+ "minijinja",
  "serde",
  "serde-wasm-bindgen",
  "serde_json",

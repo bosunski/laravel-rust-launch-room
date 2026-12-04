@@ -15,8 +15,9 @@ laravel-rust = { git = "https://github.com/bosunski/rust-framework.git", rev = "
     "inertia",
     "minijinja",
 ] }
-laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "20ab25ff15501dd995e4645d4344b16a0e5640f6", features = [
+laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "e7291029bf37bd83fecfa75db3c592438a552537", features = [
     "inertia-ssr",
+    "vite",
     "do-database",
     "d1-database",
     "queues",
@@ -26,7 +27,6 @@ laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.g
 ] }
 base64 = "0.22"
 infer = "0.19"
-minijinja = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = "1"
@@ -34,8 +34,10 @@ wasm-bindgen = "0.2"
 worker = { version = "=0.9.0", features = ["http", "queue"] }
 
 [build-dependencies]
-laravel-vite-rust = "=0.1.1"
-serde_json = "1"
+laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "e7291029bf37bd83fecfa75db3c592438a552537", features = [
+    "vite-build",
+    "workflows",
+] }
 
 [profile.release]
 opt-level = "z"
