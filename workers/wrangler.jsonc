@@ -17,6 +17,7 @@
     "migrations": [
         { "tag": "v2", "new_sqlite_classes": ["FeatureLive"] },
         { "tag": "v3", "new_sqlite_classes": ["IncidentTimeline"] },
+        { "tag": "v4" },
     ],
     "d1_databases": [{ "binding": "LAB_DB" }],
     "r2_buckets": [{ "binding": "EVIDENCE" }],
