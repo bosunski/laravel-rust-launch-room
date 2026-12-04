@@ -64,4 +64,7 @@ export class FeatureLive extends DurableObject {
     }
 }
 
-export const IncidentFollowup = workflowEntrypoint(Worker, { runId: (payload) => payload.id });
+export const IncidentFollowup = workflowEntrypoint(Worker, {
+    workflow: 'incidents.acknowledgement',
+    runId: (payload) => payload.id,
+});

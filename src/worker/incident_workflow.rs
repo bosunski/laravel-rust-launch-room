@@ -1,5 +1,5 @@
 use laravel::Result;
-use serde::Deserialize;
+use laravel::routing::Router;
 use worker::Env;
 
 use crate::workflows::incident_followup::IncidentFollowup;
@@ -7,13 +7,8 @@ use crate::workflows::incident_followup::IncidentFollowup;
 const BINDING: &str = "INCIDENT_FOLLOWUP";
 const ACKNOWLEDGED: &str = "incident-acknowledged";
 
-#[derive(Deserialize)]
-pub(super) struct Input {
-    id: String,
-}
-
-pub(super) fn followup(input: Input) -> IncidentFollowup {
-    IncidentFollowup { id: input.id }
+pub(super) fn routes(route: &mut Router) {
+    laravel_workers::workflow::register::<IncidentFollowup>(route);
 }
 
 pub async fn start_incident(env: &Env, id: &str) -> Result<()> {

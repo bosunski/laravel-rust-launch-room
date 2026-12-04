@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 use laravel_workers::{WorkerBindings, database::D1Migrations};
 use worker::{Context, Env, HttpRequest, MessageBatch, ScheduledEvent, event};
@@ -25,14 +24,6 @@ pub(super) fn services(app: ApplicationBuilder, env: &Env) -> worker::Result<App
         .queue(QUEUE, "JOBS", env.var("JOBS_NAME")?.to_string())?
         .broadcast("launch", "LIVE", "launch.")?
         .finish())
-}
-
-pub(super) async fn boot(env: &Env, origin: &str) -> worker::Result<Application> {
-    MIGRATIONS.with(Rc::clone).boot(configure(env, origin)?).await
-}
-
-pub(super) async fn ensure_schema(env: &Env, origin: &str) -> worker::Result<()> {
-    MIGRATIONS.with(Rc::clone).ensure(|| configure(env, origin)).await
 }
 
 pub(super) async fn fetch(
