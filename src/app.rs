@@ -24,6 +24,11 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<model::Users<IncidentUser>>();
         });
 
+    #[cfg(target_arch = "wasm32")]
+    let application = application.with_config(|config, _| {
+        config.session.encrypt = true;
+    });
+
     #[cfg(not(target_arch = "wasm32"))]
     let application = application.with_schema(laravel::db::schema!("database/schema"));
 

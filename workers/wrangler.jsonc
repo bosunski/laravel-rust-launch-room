@@ -26,7 +26,10 @@
         "producers": [{ "binding": "JOBS", "queue": "laravel-launch-room-jobs" }],
         "consumers": [{ "queue": "laravel-launch-room-jobs", "max_batch_size": 5 }],
     },
-    "vars": { "JOBS_NAME": "laravel-launch-room-jobs" },
+    "vars": {
+        "APP_NAME": "Incident Desk",
+        "JOBS_NAME": "laravel-launch-room-jobs",
+    },
     "workflows": [
         { "binding": "INCIDENT_FOLLOWUP", "name": "laravel-launch-room-release", "class_name": "IncidentFollowup" },
     ],

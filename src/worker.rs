@@ -10,39 +10,20 @@ async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Res
         let app = bindings::boot(&env, "https://workflow.internal").await?;
         return invocation.run(request, &app, incident_workflow::followup).await;
     }
-    let incoming = worker::Request::try_from(request)?;
-    let origin = incoming.url()?.origin().ascii_serialization();
-    if let Some(id) = incoming
-        .path()
-        .strip_prefix("/incidents/")
-        .and_then(|path| path.split('/').next())
-        .and_then(|id| id.parse::<uuid::Uuid>().ok())
-    {
+    let origin = laravel_workers::starter::request_origin(&request)?;
+    if let Some(id) = crate::routes::web::timeline_target(request.method(), request.uri().path()) {
         bindings::ensure_schema(&env, &origin).await?;
         return incident_timeline::IncidentTimeline::stub(&env, &id.to_string())?
-            .fetch(incoming)
+            .fetch(request)
             .await;
     }
 
-    worker_response(bindings::fetch(incoming.try_into()?, env, &origin).await?)
-}
-
-fn worker_response(mut response: laravel::axum::response::Response) -> worker::Result<Response> {
-    use laravel::axum::http::HeaderValue;
-
-    response
-        .headers_mut()
-        .insert("cache-control", HeaderValue::from_static("no-store"));
-    response
-        .headers_mut()
-        .insert("referrer-policy", HeaderValue::from_static("no-referrer"));
-    response.try_into()
+    bindings::fetch(request, env, &origin).await?.try_into()
 }
 
 pub(super) fn configure(env: &Env, origin: &str) -> worker::Result<laravel::foundation::ApplicationBuilder> {
     let app = laravel_workers::vite_views!(crate::configure(), "../resources/views");
-    let app = laravel_workers::starter::configure(app, env, origin)?
-        .with_envs([("APP_NAME", "Incident Desk"), ("SESSION_ENCRYPT", "true")]);
+    let app = laravel_workers::starter::configure(app, env, origin)?;
     bindings::services(app, env)
 }
 
