@@ -12,7 +12,7 @@ use crate::{
     actions::incidents::{WORKSPACE, visible, workspace},
     jobs::incident_followup::StartIncidentFollowup,
     models::{Incident, IncidentEvidence, IncidentUser, Service, TimelineEntry},
-    worker::{bindings::DISK, incident_timeline::open_timeline},
+    worker::{bindings::DISK, incident_timeline::IncidentTimeline},
 };
 
 const SERVICES: [(&str, &str); 3] = [("api", "API"), ("checkout", "Checkout"), ("dashboard", "Dashboard")];
@@ -85,7 +85,10 @@ pub(crate) async fn store(session: Session, input: ValidRequest<Report>) -> Resu
     let env = request
         .extension::<worker::Env>()
         .ok_or_else(|| laravel::Error::msg("Missing Worker environment"))?;
-    open_timeline(env, &id).await?;
+    IncidentTimeline::stub(env, &id)
+        .map_err(crate::worker::binding_error)?
+        .record_opened()
+        .await?;
     let now = laravel::now().timestamp().as_millisecond();
     let incident = create!(Incident {
         id,

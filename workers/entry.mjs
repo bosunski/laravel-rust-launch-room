@@ -1,10 +1,7 @@
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
-import Worker, { IncidentTimeline } from './build/worker/shim.mjs';
+import Worker, { IncidentTimeline as RustIncidentTimeline } from './build/worker/shim.mjs';
 
-// worker-build's Wasm32 export needs Cloudflare's DurableObject prototype for RPC.
-Object.setPrototypeOf(IncidentTimeline.prototype, DurableObject.prototype);
-Object.setPrototypeOf(IncidentTimeline, DurableObject);
-export { IncidentTimeline };
+export const IncidentTimeline = RustIncidentTimeline.exposeClass(RustIncidentTimeline);
 export default class LaunchWorker extends Worker {
     async fetch(request) {
         const url = new URL(request.url);

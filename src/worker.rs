@@ -23,10 +23,8 @@ async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Res
         .and_then(|id| id.parse::<uuid::Uuid>().ok())
     {
         bindings::ensure_schema(&env, &origin).await?;
-        return env
-            .durable_object(incident_timeline::BINDING)?
-            .get_by_name(&id.to_string())?
-            .fetch_with_request(incoming)
+        return incident_timeline::IncidentTimeline::stub(&env, &id.to_string())?
+            .fetch(incoming)
             .await;
     }
 

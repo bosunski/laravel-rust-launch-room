@@ -15,7 +15,7 @@ laravel-rust = { git = "https://github.com/bosunski/rust-framework.git", rev = "
     "inertia",
     "minijinja",
 ] }
-laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "5e27f6ba5840d003d54d777569bb129b606807f8", features = [
+laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "20ab25ff15501dd995e4645d4344b16a0e5640f6", features = [
     "inertia-ssr",
     "do-database",
     "d1-database",
