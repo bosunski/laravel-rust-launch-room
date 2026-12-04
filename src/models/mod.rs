@@ -5,24 +5,9 @@ mod user;
 pub use user::{User, UserFactory};
 
 #[cfg(target_arch = "wasm32")]
-mod receipt;
-#[cfg(target_arch = "wasm32")]
-pub(crate) use receipt::Receipt;
-
-#[cfg(target_arch = "wasm32")]
 mod incident_user;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use incident_user::IncidentUser;
-
-#[cfg(target_arch = "wasm32")]
-mod room;
-#[cfg(target_arch = "wasm32")]
-pub(crate) use room::Room;
-
-#[cfg(target_arch = "wasm32")]
-mod check;
-#[cfg(target_arch = "wasm32")]
-pub(crate) use check::Check;
 
 #[cfg(target_arch = "wasm32")]
 mod incident;

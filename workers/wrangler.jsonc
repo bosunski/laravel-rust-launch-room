@@ -10,13 +10,11 @@
     },
     "durable_objects": {
         "bindings": [
-            { "name": "ROOMS", "class_name": "LaunchRoom" },
             { "name": "LIVE", "class_name": "FeatureLive" },
             { "name": "INCIDENT_TIMELINES", "class_name": "IncidentTimeline" },
         ],
     },
     "migrations": [
-        { "tag": "v1", "new_sqlite_classes": ["LaunchRoom"] },
         { "tag": "v2", "new_sqlite_classes": ["FeatureLive"] },
         { "tag": "v3", "new_sqlite_classes": ["IncidentTimeline"] },
     ],
@@ -29,7 +27,7 @@
     },
     "vars": { "JOBS_NAME": "laravel-launch-room-jobs" },
     "workflows": [
-        { "binding": "RELEASE_FLOW", "name": "laravel-launch-room-release", "class_name": "ReleaseApproval" },
+        { "binding": "INCIDENT_FOLLOWUP", "name": "laravel-launch-room-release", "class_name": "IncidentFollowup" },
     ],
     "triggers": { "crons": ["* * * * *"] },
     "observability": {

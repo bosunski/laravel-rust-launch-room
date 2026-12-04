@@ -1,6 +1,5 @@
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import Worker, { IncidentTimeline as RustIncidentTimeline } from './build/worker/shim.mjs';
-export { LaunchRoom } from './build/worker/shim.mjs';
 export default class LaunchWorker extends Worker {
     async fetch(request) {
         const url = new URL(request.url);
@@ -79,7 +78,7 @@ export class FeatureLive extends DurableObject {
     }
 }
 
-export class ReleaseApproval extends WorkflowEntrypoint {
+export class IncidentFollowup extends WorkflowEntrypoint {
     async run(event, step) {
         const runStep = async (name, options, work) => {
             return await step.do(name, options, (context) => work(context.attempt));
@@ -88,13 +87,12 @@ export class ReleaseApproval extends WorkflowEntrypoint {
             const signal = await step.waitForEvent(type, { type, timeout });
             return JSON.stringify(signal.payload);
         };
-        const worker = new Worker(this.ctx, { ...this.env, __runReleaseStep: runStep, __waitReleaseEvent: wait });
+        const worker = new Worker(this.ctx, { ...this.env, __runIncidentStep: runStep, __waitIncidentEvent: wait });
         const response = await worker.fetch(
             new Request('https://workflow.internal/', {
                 method: 'POST',
                 body: JSON.stringify({
                     id: event.payload.id,
-                    kind: event.payload.kind,
                     timestamp: event.timestamp.valueOf(),
                 }),
             }),

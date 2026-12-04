@@ -5,15 +5,14 @@ use minijinja::{Error, ErrorKind, Value};
 use worker::{Context, Env, HttpRequest, Response, event};
 
 pub(crate) mod incident_timeline;
+pub(crate) mod incident_workflow;
 pub(crate) mod lab;
-pub(crate) mod release_workflow;
-pub(crate) mod room;
 pub(crate) mod ssr;
 
 #[event(fetch)]
 async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Result<Response> {
-    if let Some(step) = release_workflow::step_binding(&env)? {
-        return release_workflow::run(request, &env, step).await;
+    if let Some(step) = incident_workflow::step_binding(&env)? {
+        return incident_workflow::run(request, &env, step).await;
     }
     lab::ensure_schema(&env).await?;
     let incoming = worker::Request::try_from(request)?;
@@ -29,18 +28,6 @@ async fn fetch(request: HttpRequest, env: Env, _context: Context) -> worker::Res
             .get_by_name(&id.to_string())?
             .fetch_with_request(incoming)
             .await;
-    }
-    if let Some(path) = incoming.path().strip_prefix("/rooms/") {
-        let name = path.split('/').next().unwrap_or_default();
-        return match uuid::Uuid::parse_str(name) {
-            Ok(id) if id.get_version_num() == 4 && id.to_string() == name => {
-                env.durable_object(room::BINDING)?
-                    .get_by_name(name)?
-                    .fetch_with_request(incoming)
-                    .await
-            }
-            _ => Response::error("Launch room not found.", 404),
-        };
     }
 
     worker_response(laravel_workers::fetch(configure(&env, &origin)?, incoming.try_into()?, env).await?)
@@ -68,7 +55,7 @@ pub(super) fn configure(env: &Env, origin: &str) -> worker::Result<laravel::foun
                     .minijinja(configure_vite);
             })
             .replace_env(LaravelEnv::from_iter([
-                ("APP_NAME", "Launch Room"),
+                ("APP_NAME", "Incident Desk"),
                 ("APP_ENV", "production"),
                 ("APP_URL", origin),
                 ("APP_KEY", key.as_str()),

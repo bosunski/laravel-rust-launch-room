@@ -71,7 +71,7 @@ pub async fn ensure_schema(env: &Env) -> worker::Result<()> {
         return Ok(());
     }
 
-    let app = configure(env, "https://launch-room.invalid")?
+    let app = configure(env, "https://incident-desk.invalid")?
         .with_migrations(migrations!("lab-migrations"))
         .try_create()
         .map_err(worker_error)?;
@@ -95,7 +95,7 @@ pub async fn ensure_schema(env: &Env) -> worker::Result<()> {
 #[event(queue)]
 async fn queue(batch: MessageBatch<String>, env: Env, _: Context) -> worker::Result<()> {
     ensure_schema(&env).await?;
-    let app = configure(&env, "https://launch-room.invalid")?
+    let app = configure(&env, "https://incident-desk.invalid")?
         .try_create()
         .map_err(worker_error)?;
     app.boot().await.map_err(worker_error)?;
@@ -123,7 +123,7 @@ pub fn scheduled(
 
 async fn tick(event: ScheduledEvent, env: Env) -> worker::Result<()> {
     ensure_schema(&env).await?;
-    let application = configure(&env, "https://launch-room.invalid")?.with_schedule(|schedule, _| {
+    let application = configure(&env, "https://incident-desk.invalid")?.with_schedule(|schedule, _| {
         schedule
             .call(crate::actions::incident_reminders::send)
             .name("incidents:remind")

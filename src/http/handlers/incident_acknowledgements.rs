@@ -3,7 +3,7 @@ use laravel::{Result, prelude::*, session::Session};
 use crate::{
     actions::incidents::{notify, visible},
     models::Incident,
-    worker::release_workflow::acknowledge,
+    worker::incident_workflow::acknowledge,
 };
 
 pub(crate) async fn store(Params(id): Params<String>, session: Session, request: Request) -> Result<Redirect> {

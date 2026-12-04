@@ -21,9 +21,7 @@ pub struct IncidentTimeline {
 impl DurableObject for IncidentTimeline {
     fn new(state: State, env: Env) -> Self {
         Self {
-            laravel: DurableLaravel::new(state, "timeline", migrations!("incident-migrations"))
-                // Preserve access to timelines created before the adapter.
-                .with_provisioning_key("schema-v1"),
+            laravel: DurableLaravel::new(state, "timeline", migrations!("incident-migrations")),
             env,
         }
     }
@@ -53,7 +51,7 @@ impl IncidentTimeline {
     }
 }
 
-#[wasm_bindgen(module = "/feature-bindings.mjs")]
+#[wasm_bindgen(module = "/incident-bindings.mjs")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = recordIncidentOpened)]
     fn record_incident_opened(env: &Env, id: &str) -> std::result::Result<Promise, JsValue>;

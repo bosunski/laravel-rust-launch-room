@@ -5,7 +5,7 @@ use laravel::{
 };
 use worker::Env;
 
-use crate::{models::Incident, worker::release_workflow::start_incident};
+use crate::{models::Incident, worker::incident_workflow::start_incident};
 
 #[derive(Queueable)]
 pub struct StartIncidentFollowup {

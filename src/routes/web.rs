@@ -6,7 +6,7 @@ use crate::http::handlers::welcome;
 #[cfg(target_arch = "wasm32")]
 use crate::http::handlers::{
     incident_access, incident_acknowledgements, incident_evidence, incident_reports, incident_sessions, incidents,
-    launch_room, status_updates, timeline_entries,
+    status_updates, timeline_entries,
 };
 
 pub fn routes(route: &mut Router) {
@@ -38,15 +38,6 @@ pub fn routes(route: &mut Router) {
         route.post("/incidents/{id}/report", incident_reports::store);
         route.get("/incidents/{id}/report", incident_reports::show);
         route.get("/status/{workspace}", status_updates::index);
-        route.get("/launch-room", launch_room::home);
-        route.post("/rooms", launch_room::create);
-        route.get("/rooms/{id}", launch_room::show);
-        route.post("/rooms/{id}/checks", launch_room::add);
-        route.post("/rooms/{id}/checks/{check}/{status}", launch_room::update);
-        route.post("/rooms/{id}/evidence", launch_room::attach);
-        route.get("/rooms/{id}/files/{kind}", launch_room::download);
-        route.post("/rooms/{id}/release", launch_room::request_approval);
-        route.post("/rooms/{id}/approve", launch_room::approve_release);
     }
 
     route

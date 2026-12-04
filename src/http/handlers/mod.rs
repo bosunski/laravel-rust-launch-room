@@ -11,8 +11,6 @@ pub(crate) mod incident_sessions;
 #[cfg(target_arch = "wasm32")]
 pub(crate) mod incidents;
 #[cfg(target_arch = "wasm32")]
-pub(crate) mod launch_room;
-#[cfg(target_arch = "wasm32")]
 pub(crate) mod status_updates;
 #[cfg(target_arch = "wasm32")]
 pub(crate) mod timeline_entries;
