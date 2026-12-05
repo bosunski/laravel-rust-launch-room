@@ -15,7 +15,7 @@ laravel-rust = { git = "https://github.com/bosunski/rust-framework.git", rev = "
     "inertia",
     "minijinja",
 ] }
-laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "6626ba49c9433f00382c310e940d98bcd4688a81", features = [
+laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "7c9772a194cd2d73c46ca0f699853f49f80da982", features = [
     "inertia-ssr",
     "vite",
     "do-database",
@@ -34,8 +34,9 @@ wasm-bindgen = "0.2"
 worker = { version = "=0.9.0", features = ["http", "queue"] }
 
 [build-dependencies]
-laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "6626ba49c9433f00382c310e940d98bcd4688a81", features = [
+laravel-workers = { git = "https://github.com/bosunski/laravel-workers-adapter.git", rev = "7c9772a194cd2d73c46ca0f699853f49f80da982", features = [
     "broadcasting",
+    "entrypoint-build",
     "vite-build",
     "workflows",
 ] }

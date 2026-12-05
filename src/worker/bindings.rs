@@ -9,6 +9,7 @@ use super::configure;
 pub const DATABASE: &str = "primary";
 pub const DISK: &str = "evidence";
 pub const CACHE: &str = "CACHE";
+pub const LIVE: &str = "LIVE";
 const QUEUE: &str = "work";
 const INTERNAL_ORIGIN: &str = "https://incident-desk.invalid";
 
@@ -22,7 +23,7 @@ pub(super) fn services(app: ApplicationBuilder, env: &Env) -> worker::Result<App
         .database_sessions(DATABASE)
         .r2_disk(DISK, "EVIDENCE", 64 * 1024)?
         .queue(QUEUE, "JOBS", env.var("JOBS_NAME")?.to_string())?
-        .broadcast("launch", "LIVE", "launch.")?
+        .broadcast("launch", LIVE, "launch.")?
         .finish())
 }
 

@@ -5,17 +5,13 @@ interface Frame {
     payload: { count?: number; message?: string };
 }
 
-export function useLiveRoom(channel: string | null, onUpdate?: () => void) {
+export function useLiveRoom(incidentId: string, onUpdate?: () => void) {
     const [frame, setFrame] = useState<Frame | null>(null);
     const [connected, setConnected] = useState(false);
     const [presence, setPresence] = useState<number | null>(null);
 
     useEffect(() => {
-        if (!channel) {
-            return;
-        }
-
-        const url = new URL(`/live/${channel}`, window.location.href);
+        const url = new URL(`/live/${incidentId}`, window.location.href);
         url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(url);
         socket.addEventListener('open', () => setConnected(true));
@@ -38,7 +34,7 @@ export function useLiveRoom(channel: string | null, onUpdate?: () => void) {
         });
 
         return () => socket.close();
-    }, [channel, onUpdate]);
+    }, [incidentId, onUpdate]);
 
     return { connected, frame, presence };
 }

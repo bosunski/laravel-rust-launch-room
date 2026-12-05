@@ -6,7 +6,6 @@ import { useLiveRoom } from '../../components/useLiveRoom';
 
 interface Props {
     incident: Incident;
-    channel: string;
     shareUrl: string | null;
     statusUrl: string;
     timeline: { id: string; text: string; recorded_at: number }[];
@@ -21,10 +20,10 @@ const attentionLabels: Record<string, string> = {
     acknowledged: 'Acknowledged',
 };
 
-export default function Show({ incident, channel, shareUrl, statusUrl, timeline, evidence, report }: Props) {
+export default function Show({ incident, shareUrl, statusUrl, timeline, evidence, report }: Props) {
     const route = `/incidents/${incident.id}`;
     const refresh = useCallback(() => router.reload({ only: ['incident', 'timeline', 'evidence', 'report'] }), []);
-    const { connected, presence } = useLiveRoom(channel, refresh);
+    const { connected, presence } = useLiveRoom(incident.id, refresh);
     const resolved = incident.state === 'resolved';
 
     return (

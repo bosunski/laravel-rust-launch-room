@@ -30,6 +30,7 @@ pub fn routes(route: &mut Router) {
                 route.post("/logout", incident_sessions::destroy);
                 route.get("/incidents/create", incidents::create);
                 route.post("/incidents", incidents::store);
+                route.get("/live/{id}", incidents::subscribe);
                 route.get("/join/{key}", incident_access::show);
                 route.post("/incidents/{id}/acknowledgements", incident_acknowledgements::store);
                 route.post("/incidents/{id}/status-updates", status_updates::store);

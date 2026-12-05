@@ -51,7 +51,7 @@ Use sample data in the public deployment. The app keeps incident-response notes 
 | --- | --- |
 | Models, relationships, and typed queries | [Models](src/models/) and [incident handlers](src/http/handlers/incidents.rs) |
 | Laravel migrations | [Shared catalog](database/migrations/) |
-| Durable Object HTTP and RPC | [Rust object](src/worker/incident_timeline.rs) and [Worker exports](workers/entry.mjs) |
+| Durable Object HTTP and RPC | [Rust object](src/worker/incident_timeline.rs) and [build-time Worker exports](workers/build.rs) |
 | Laravel queue and workflow | [Jobs](src/jobs/) and [workflows](src/workflows/) |
 | Inertia pages | [Incident pages](resources/js/pages/Incidents/) |
 | Minimal starter port | [Laravel Rust Workers starter](https://github.com/bosunski/laravel-rust-workers-starter) |

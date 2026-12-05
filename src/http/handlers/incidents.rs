@@ -12,7 +12,10 @@ use crate::{
     actions::incidents::{WORKSPACE, visible, workspace},
     jobs::incident_followup::StartIncidentFollowup,
     models::{Incident, IncidentEvidence, IncidentUser, Service, TimelineEntry},
-    worker::{bindings::DISK, incident_timeline::IncidentTimeline},
+    worker::{
+        bindings::{DISK, LIVE},
+        incident_timeline::IncidentTimeline,
+    },
 };
 
 const SERVICES: [(&str, &str); 3] = [("api", "API"), ("checkout", "Checkout"), ("dashboard", "Dashboard")];
@@ -138,7 +141,6 @@ pub(crate) async fn show(Params(id): Params<String>, session: Session) -> Result
     Ok(inertia::render(
         "Incidents/Show",
         props! {
-            channel => incident.access_key.clone(),
             shareUrl => share_url,
             statusUrl => format!("/status/{}", incident.workspace_id),
             incident => incident,
@@ -147,4 +149,9 @@ pub(crate) async fn show(Params(id): Params<String>, session: Session) -> Result
             report => report,
         },
     ))
+}
+
+pub(crate) async fn subscribe(Params(id): Params<String>, session: Session, request: Request) -> Result<Response> {
+    let incident = visible(&id, &session).await?;
+    laravel_workers::broadcast::subscribe(request, LIVE, &incident.access_key).await
 }

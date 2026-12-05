@@ -7,3 +7,4 @@
 /.deploy.wrangler.jsonc
 /.workflow.mjs
 /.broadcast.mjs
+/.entry.mjs
